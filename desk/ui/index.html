@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Offline Desk</title>
+<style>
+:root{--bg:#0f1115;--panel:#161a21;--panel2:#1c212a;--line:#2a313c;--ink:#e7eaf0;--muted:#8d97a7;--accent:#5ad19a;--accent2:#3fa77a;--warn:#f2b84b;--bad:#ef6b6b;--blue:#6aa8ff}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:280px minmax(0,1fr);height:100vh}
+aside{background:var(--panel);border-right:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:16px;overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px}
+.logo{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#2c6e52,#5ad19a);display:grid;place-items:center;color:#0f1115;font-weight:900;font-size:14px}
+.status{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--bad);flex:none}
+.dot.on{background:var(--accent);box-shadow:0 0 8px var(--accent)}
+.box{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px}
+.box h3{margin:0;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+select{width:100%;background:#0f1115;border:1px solid var(--line);border-radius:8px;padding:8px}
+.path{font-size:12.5px;color:var(--muted);word-break:break-all}
+.files{font-size:12.5px;white-space:pre-wrap;color:#c3cad6;max-height:220px;overflow:auto;margin:0;font-family:ui-monospace,Menlo,monospace}
+.btn{border:1px solid var(--line);background:#222834;border-radius:8px;padding:7px 12px;cursor:pointer;font-weight:600}
+.btn:hover{background:#2a3140}
+.btn.go{background:var(--accent);border-color:var(--accent);color:#0b1a12}
+.btn.go:hover{background:#6fe0ab}
+.btn.no{color:var(--bad)}
+.btn.sm{padding:4px 9px;font-size:13px}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.drop{border:1.5px dashed var(--line);border-radius:10px;padding:12px;text-align:center;font-size:13px;color:var(--muted)}
+.drop.over{border-color:var(--accent);color:var(--accent)}
+.note{font-size:12.5px;color:var(--muted)}
+main{display:flex;flex-direction:column;min-width:0;height:100vh}
+.thread{flex:1;overflow:auto;padding:24px 28px}
+.inner{max-width:820px;margin:0 auto;display:grid;gap:14px}
+.msg{display:grid;gap:6px}
+.msg .who{font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.bubble{padding:12px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line);overflow-wrap:anywhere}
+.msg.user .bubble{background:#1d2a24;border-color:#2b4a3b}
+.bubble p{margin:0 0 8px}.bubble p:last-child{margin:0}
+.bubble ul,.bubble ol{margin:4px 0 8px;padding-left:22px}
+.bubble code{background:#0b0d11;padding:1px 5px;border-radius:5px;font-size:13.5px}
+.bubble pre{background:#0b0d11;padding:10px;border-radius:8px;overflow:auto;font-size:13px}
+.bubble pre code{background:none;padding:0}
+.tool{border:1px solid var(--line);border-radius:10px;background:#12161c;font-size:13.5px}
+.tool summary{cursor:pointer;padding:8px 12px;display:flex;gap:8px;align-items:center;list-style:none}
+.tool summary::-webkit-details-marker{display:none}
+.tool .t-body{padding:0 12px 10px;display:grid;gap:6px}
+.tool pre{margin:0;white-space:pre-wrap;font-size:12.5px;color:#c3cad6;max-height:260px;overflow:auto;font-family:ui-monospace,Menlo,monospace}
+.tag{font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:6px;background:#2a313c;color:var(--muted)}
+.tag.ok{background:#173a2a;color:var(--accent)}.tag.error,.tag.denied{background:#3a1a1a;color:var(--bad)}.tag.asking{background:#3a2e14;color:var(--warn)}.tag.running{background:#172a44;color:var(--blue)}
+.ask{border:1px solid #6b5420;background:#221c10;border-radius:12px;padding:12px;display:grid;gap:8px}
+.ask b{color:var(--warn)}
+.ask pre{margin:0;white-space:pre-wrap;background:#0b0d11;padding:8px;border-radius:8px;font-size:12.5px;max-height:200px;overflow:auto}
+.notice{font-size:13px;color:var(--warn)}
+.err{color:var(--bad);font-size:14px}
+.typing{color:var(--muted);font-size:13.5px}
+.empty{text-align:center;color:var(--muted);padding:40px 10px;display:grid;gap:14px}
+.empty h1{color:var(--ink);font-size:24px;margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:20px;padding:7px 13px;cursor:pointer;font-size:13.5px}
+.chip:hover{border-color:var(--accent)}
+.composer{border-top:1px solid var(--line);padding:14px 28px 18px;background:var(--bg)}
+.composer form{max-width:820px;margin:0 auto;display:flex;gap:10px;align-items:flex-end}
+textarea{flex:1;resize:none;min-height:46px;max-height:200px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+textarea:focus,select:focus,.btn:focus-visible,.chip:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.hint{max-width:820px;margin:6px auto 0;font-size:12px;color:var(--muted)}
+.menu{display:none}
+@media (max-width:760px){
+ .app{grid-template-columns:minmax(0,1fr)}
+ aside{display:none;position:fixed;inset:0;z-index:5}
+ aside.show{display:flex}
+ .menu{display:inline-flex}
+ .thread{padding:16px}
+ .composer{padding:12px 16px 14px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside id="side">
+    <div class="brand"><span class="logo">OD</span>Offline Desk<button class="btn sm menu" style="margin-left:auto" onclick="side.classList.remove('show')">Close</button></div>
+    <div class="status"><span class="dot" id="dot"></span><span id="stat">Checking Ollama…</span></div>
+    <div class="box">
+      <h3>Model</h3>
+      <select id="model" aria-label="Model"></select>
+      <div class="note" id="modelNote"></div>
+    </div>
+    <div class="box">
+      <h3>Workspace</h3>
+      <div class="path" id="ws"></div>
+      <div class="row"><button class="btn sm" onclick="reveal()">Open folder</button><button class="btn sm" onclick="loadFiles()">Refresh</button></div>
+      <pre class="files" id="files"></pre>
+      <div class="drop" id="drop">Drop files here to add them to the workspace</div>
+    </div>
+    <div class="box">
+      <h3>Chat</h3>
+      <button class="btn sm" onclick="newChat()">New chat</button>
+      <div class="note">Runs on this computer. Nothing is sent to the internet. Saving, moving and running commands always ask you first.</div>
+    </div>
+  </aside>
+  <main>
+    <div class="thread" id="thread"><div class="inner" id="inner"></div></div>
+    <div class="composer">
+      <form id="form">
+        <button type="button" class="btn menu" onclick="side.classList.add('show')" aria-label="Menu">☰</button>
+        <textarea id="input" rows="1" placeholder="Ask about your files, or ask it to make something…" aria-label="Message"></textarea>
+        <button class="btn go" id="send" type="submit">Send</button>
+      </form>
+      <div class="hint">Enter to send, Shift+Enter for a new line.</div>
+    </div>
+  </main>
+</div>
+<script>
+const TOKEN = "__DESK_TOKEN__";
+const $ = (id) => document.getElementById(id);
+const side = $('side');
+let messages = [];
+let busy = false;
+let chatId = null;
+try { messages = JSON.parse(localStorage.getItem('desk-chat') || '[]'); } catch { messages = []; }
+
+function save() { try { localStorage.setItem('desk-chat', JSON.stringify(messages.slice(-60))); } catch {} }
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { ...opts, headers: { 'X-Desk-Token': TOKEN, ...(opts.body && !(opts.body instanceof Blob) ? { 'Content-Type': 'application/json' } : {}), ...(opts.headers || {}) } });
+  return r;
+}
+
+function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+// Small markdown: code blocks, inline code, bold, lists, paragraphs.
+function md(text) {
+  const blocks = [];
+  text = text.replace(/```(\w*)\n?([\s\S]*?)```/g, (_, l, code) => { blocks.push(`<pre><code>${esc(code.trim())}</code></pre>`); return `\u0000${blocks.length - 1}\u0000`; });
+  const inline = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+  const out = [];
+  let list = null;
+  for (const line of text.split('\n')) {
+    const ul = line.match(/^\s*[-*•]\s+(.*)/), ol = line.match(/^\s*\d+[.)]\s+(.*)/);
+    if (ul || ol) {
+      const tag = ul ? 'ul' : 'ol';
+      if (!list || list.tag !== tag) { if (list) out.push(`</${list.tag}>`); list = { tag }; out.push(`<${tag}>`); }
+      out.push(`<li>${inline((ul || ol)[1])}</li>`);
+      continue;
+    }
+    if (list) { out.push(`</${list.tag}>`); list = null; }
+    const b = line.match(/^\u0000(\d+)\u0000$/);
+    if (b) out.push(blocks[+b[1]]);
+    else if (line.trim()) out.push(`<p>${inline(line).replace(/^#+\s*/, '')}</p>`);
+  }
+  if (list) out.push(`</${list.tag}>`);
+  return out.join('').replace(/\u0000(\d+)\u0000/g, (_, i) => blocks[+i]);
+}
+
+function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+
+function scrollDown() { const t = $('thread'); t.scrollTop = t.scrollHeight; }
+
+function renderAll() {
+  const inner = $('inner');
+  inner.replaceChildren();
+  if (!messages.length) {
+    const e = el('div', 'empty', `<h1>What do you need?</h1><div>It can read PDFs, Word and Excel files in your workspace, write files, make spreadsheets and run commands, all offline.</div>`);
+    const chips = el('div', 'chips');
+    ['What files are in my workspace?', 'Summarise the newest PDF in uploads', 'Make an Excel sheet of 5 sample suppliers with name, city and phone', 'Add 5% VAT to 12,480 and 3,950'].forEach((q) => {
+      const c = el('button', 'chip'); c.textContent = q; c.onclick = () => { $('input').value = q; send(); }; chips.append(c);
+    });
+    e.append(chips); inner.append(e); return;
+  }
+  for (const m of messages) inner.append(bubble(m.role, m.content));
+  scrollDown();
+}
+
+function bubble(role, text) {
+  const m = el('div', 'msg ' + role);
+  m.append(el('div', 'who', role === 'user' ? 'You' : 'Offline Desk'));
+  const b = el('div', 'bubble', role === 'user' ? esc(text).replace(/\n/g, '<br>') : md(text));
+  m.append(b);
+  return m;
+}
+
+function toolCard(ev) {
+  const d = el('details', 'tool');
+  d.innerHTML = `<summary><span class="tag ${ev.status}">${{ asking: 'waiting for you', running: 'running', ok: 'done', error: 'failed', denied: 'you said no' }[ev.status] || ev.status}</span><b>${esc(ev.name.replace(/_/g, ' '))}</b><span class="note">${esc(shortArgs(ev.args))}</span></summary><div class="t-body"><pre>${esc(JSON.stringify(ev.args, null, 2))}</pre>${ev.result ? `<pre>${esc(ev.result)}</pre>` : ''}</div>`;
+  return d;
+}
+
+function shortArgs(a) {
+  const v = a && (a.path || a.query || a.command || a.expression || a.source || '');
+  return String(v).slice(0, 60);
+}
+
+function askCard(ev, onAnswer) {
+  const what = { write_file: 'save a file', make_excel: 'create an Excel file', move_file: 'move a file', make_folder: 'create a folder', run_command: 'run a command' }[ev.name] || ev.name;
+  const box = el('div', 'ask');
+  const detail = ev.name === 'run_command' ? ev.args.command : ev.name === 'write_file' ? `${ev.args.path}\n\n${ev.args.content || ''}` : JSON.stringify(ev.args, null, 2);
+  box.innerHTML = `<div><b>Approve?</b> The assistant wants to ${esc(what)}${ev.args.path ? ': ' + esc(ev.args.path) : ''}</div><pre>${esc(String(detail).slice(0, 3000))}</pre>`;
+  const row = el('div', 'row');
+  const yes = el('button', 'btn go sm', 'Approve'); const no = el('button', 'btn no sm', 'Deny');
+  const answer = async (ok) => { yes.disabled = no.disabled = true; row.replaceWith(el('div', 'note', ok ? 'Approved.' : 'Denied.')); await api('/api/approve', { method: 'POST', body: JSON.stringify({ id: ev.id, ok }) }); onAnswer && onAnswer(ok); };
+  yes.onclick = () => answer(true); no.onclick = () => answer(false);
+  row.append(yes, no); box.append(row);
+  setTimeout(() => yes.focus(), 50);
+  return box;
+}
+
+async function send() {
+  const input = $('input');
+  const text = input.value.trim();
+  if (busy) return stop();
+  if (!text) return;
+  input.value = ''; autosize();
+  if (!messages.length) $('inner').replaceChildren();
+  messages.push({ role: 'user', content: text }); save();
+  $('inner').append(bubble('user', text));
+  const holder = el('div', 'msg assistant');
+  holder.append(el('div', 'who', 'Offline Desk'));
+  const steps = el('div', null); steps.style.display = 'grid'; steps.style.gap = '8px';
+  const b = el('div', 'bubble', '<span class="typing">Thinking…</span>');
+  holder.append(steps, b);
+  $('inner').append(holder); scrollDown();
+  busy = true; chatId = Math.random().toString(36).slice(2); $('send').textContent = 'Stop';
+  let live = '';
+  const cards = {};
+  try {
+    const r = await api('/api/chat', { method: 'POST', body: JSON.stringify({ messages, chat: chatId, model: $('model').value }) });
+    if (!r.ok) throw new Error((await r.json()).error || 'Request failed');
+    const reader = r.body.getReader(); const dec = new TextDecoder(); let buf = '';
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let nl;
+      while ((nl = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, nl); buf = buf.slice(nl + 1);
+        if (!line.trim()) continue;
+        const ev = JSON.parse(line);
+        if (ev.type === 'delta') { live += ev.text; b.innerHTML = md(live) || '<span class="typing">Thinking…</span>'; }
+        else if (ev.type === 'tool') {
+          const key = ev.name + JSON.stringify(ev.args);
+          const card = toolCard(ev);
+          if (cards[key]) cards[key].replaceWith(card); else steps.append(card);
+          cards[key] = card;
+          live = ''; b.innerHTML = '<span class="typing">Working…</span>';
+        }
+        else if (ev.type === 'approval') { steps.append(askCard(ev)); }
+        else if (ev.type === 'notice') { steps.append(el('div', 'notice', esc(ev.text))); }
+        else if (ev.type === 'done') { live = ev.text; b.innerHTML = md(live || '(no answer)'); }
+        else if (ev.type === 'stopped') { b.innerHTML = md(live) + '<div class="note">Stopped.</div>'; }
+        else if (ev.type === 'error') { b.innerHTML = `<div class="err">${esc(ev.text)}</div>`; live = ''; }
+        scrollDown();
+      }
+    }
+  } catch (e) {
+    b.innerHTML = `<div class="err">${esc(e.message || e)}. Is Offline Desk still running?</div>`;
+  }
+  if (live.trim()) { messages.push({ role: 'assistant', content: live }); save(); }
+  busy = false; $('send').textContent = 'Send';
+  loadFiles();
+}
+
+async function stop() { if (chatId) await api('/api/stop', { method: 'POST', body: JSON.stringify({ chat: chatId }) }); }
+
+function newChat() { messages = []; save(); renderAll(); side.classList.remove('show'); }
+
+async function loadStatus() {
+  try {
+    const s = await (await api('/api/status')).json();
+    $('dot').classList.toggle('on', s.ollama);
+    $('stat').textContent = s.ollama ? 'Ollama running, offline ready' : 'Ollama is not running. Open the Ollama app.';
+    $('ws').textContent = s.workspace;
+    const sel = $('model'); const cur = sel.value || s.model;
+    sel.replaceChildren(...(s.models.length ? s.models : [s.model]).map((m) => { const o = el('option'); o.value = o.textContent = m; return o; }));
+    sel.value = s.models.includes(cur) ? cur : (s.models[0] || s.model);
+    $('modelNote').textContent = s.models.length ? `${s.models.length} model${s.models.length > 1 ? 's' : ''} installed` : 'No models yet. In Terminal run: ollama pull qwen3:8b';
+  } catch { $('stat').textContent = 'Offline Desk server is not running.'; }
+}
+$('model').onchange = (e) => api('/api/model', { method: 'POST', body: JSON.stringify({ model: e.target.value }) });
+
+async function loadFiles() { try { $('files').textContent = (await (await api('/api/files')).json()).text; } catch {} }
+function reveal() { api('/api/reveal', { method: 'POST', body: '{}' }); }
+
+const drop = $('drop');
+['dragover', 'dragenter'].forEach((t) => document.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach((t) => document.addEventListener(t, (e) => { e.preventDefault(); if (t === 'dragleave' && e.relatedTarget) return; drop.classList.remove('over'); }));
+document.addEventListener('drop', async (e) => {
+  const files = [...(e.dataTransfer?.files || [])]; if (!files.length) return;
+  const saved = [];
+  for (const f of files) { const r = await api('/api/upload?name=' + encodeURIComponent(f.name), { method: 'POST', body: f }); const d = await r.json(); if (d.path) saved.push(d.path); }
+  loadFiles();
+  if (saved.length) { $('input').value = ($('input').value ? $('input').value + ' ' : '') + `(I added ${saved.join(', ')})`; $('input').focus(); }
+});
+
+const input = $('input');
+function autosize() { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 200) + 'px'; }
+input.addEventListener('input', autosize);
+input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
+$('form').onsubmit = (e) => { e.preventDefault(); send(); };
+
+renderAll(); loadStatus(); loadFiles(); setInterval(loadStatus, 15000);
+</script>
+</body>
+</html>
